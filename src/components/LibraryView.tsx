@@ -28,7 +28,20 @@ export default function LibraryView({
     const filterLabel = filter === 'all' ? '' : STATUS_LABELS[filter].toLowerCase()
     return (
       <div className="rounded-xl border border-dashed border-slate-300 bg-white/60 p-10 text-center dark:border-slate-700 dark:bg-slate-900/50">
-        <p className="text-4xl">📖</p>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+          aria-hidden="true"
+          className="mx-auto h-12 w-12 text-slate-400 dark:text-slate-500"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"
+          />
+        </svg>
         <p className="mt-3 font-medium text-slate-700 dark:text-slate-200">
           {libraryEmpty ? 'Your library is empty' : `No “${filterLabel}” books to show`}
         </p>
