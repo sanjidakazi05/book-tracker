@@ -15,9 +15,9 @@ interface OpenLibraryResponse {
   docs: OpenLibraryDoc[]
 }
 
-/** Build the medium-size cover image URL for a given Open Library cover id. */
-export function coverUrl(coverId: number): string {
-  return `https://covers.openlibrary.org/b/id/${coverId}-M.jpg`
+/** Build a cover image URL for a given Open Library cover id (S/M/L sizes). */
+export function coverUrl(coverId: number, size: 'S' | 'M' | 'L' = 'M'): string {
+  return `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg`
 }
 
 /** Normalise a raw API row into our internal BookResult shape. */
@@ -40,7 +40,9 @@ export async function searchBooks(
   query: string,
   signal?: AbortSignal,
 ): Promise<BookResult[]> {
-  const url = `${SEARCH_ENDPOINT}?q=${encodeURIComponent(query)}&limit=10`
+  // Request only the fields we render — the default response is far larger and slower.
+  const fields = 'key,title,author_name,first_publish_year,cover_i'
+  const url = `${SEARCH_ENDPOINT}?q=${encodeURIComponent(query)}&limit=10&fields=${fields}`
   const response = await fetch(url, { signal })
   if (!response.ok) {
     throw new Error(`Search failed (${response.status} ${response.statusText})`)

@@ -28,18 +28,13 @@ export default function App() {
   const [filter, setFilter] = useState<StatusFilter>('all')
   const [sort, setSort] = useState<SortState>({ key: 'addedAt', dir: 'desc' })
 
-  // Book search state. `searchSeq` bumps on every submit so re-searching the
-  // same text still re-triggers the fetch (e.g. retrying after an error).
+  // Book search state. `searchNonce` lets the error "Try again" button re-run
+  // the current query without changing the text.
   const [query, setQuery] = useState('')
-  const [searchSeq, setSearchSeq] = useState(0)
+  const [searchNonce, setSearchNonce] = useState(0)
   const [results, setResults] = useState<BookResult[]>([])
   const [searchStatus, setSearchStatus] = useState<SearchStatus>('idle')
   const [searchError, setSearchError] = useState('')
-
-  function handleSearch(text: string) {
-    setQuery(text)
-    setSearchSeq((seq) => seq + 1)
-  }
 
   // Persist the library on every change.
   useEffect(() => {
@@ -51,7 +46,7 @@ export default function App() {
     saveTheme(theme)
   }, [theme])
 
-  // Fetch search results whenever the submitted query changes; abort stale requests.
+  // Live search: debounce typing, then fetch; cancel stale/in-flight requests.
   useEffect(() => {
     const trimmed = query.trim()
     if (trimmed === '') {
@@ -61,23 +56,28 @@ export default function App() {
     }
 
     const controller = new AbortController()
-    setSearchStatus('loading')
-    setSearchError('')
-    searchBooks(trimmed, controller.signal)
-      .then((books) => {
-        setResults(books)
-        setSearchStatus('success')
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          return // a newer search replaced this one — ignore
-        }
-        setSearchError(error instanceof Error ? error.message : 'Unexpected error while searching.')
-        setSearchStatus('error')
-      })
+    const timer = setTimeout(() => {
+      setSearchStatus('loading')
+      setSearchError('')
+      searchBooks(trimmed, controller.signal)
+        .then((books) => {
+          setResults(books)
+          setSearchStatus('success')
+        })
+        .catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === 'AbortError') {
+            return // a newer search replaced this one — ignore
+          }
+          setSearchError(error instanceof Error ? error.message : 'Unexpected error while searching.')
+          setSearchStatus('error')
+        })
+    }, 300)
 
-    return () => controller.abort()
-  }, [query, searchSeq])
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query, searchNonce])
 
   // Filtered + sorted list for the library section.
   const visibleBooks = useMemo(() => {
@@ -109,7 +109,7 @@ export default function App() {
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
           <header className="mb-8 flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">📚 Reading Tracker</h1>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Reading Tracker</h1>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 Search Open Library, build your shelf, and track your progress.
               </p>
@@ -121,7 +121,7 @@ export default function App() {
           </header>
 
           <section className="mb-10" aria-label="Search books">
-            <SearchBar onSearch={handleSearch} isLoading={searchStatus === 'loading'} />
+            <SearchBar query={query} onQueryChange={setQuery} isLoading={searchStatus === 'loading'} />
             <div className="mt-4">
               <SearchResults
                 status={searchStatus}
@@ -129,6 +129,7 @@ export default function App() {
                 error={searchError}
                 libraryIds={libraryIds}
                 onAdd={(book) => dispatch({ type: 'add', book })}
+                onRetry={() => setSearchNonce((nonce) => nonce + 1)}
               />
             </div>
           </section>
