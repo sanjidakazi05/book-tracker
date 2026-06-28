@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+/* Enable class-based dark mode: `dark:` utilities apply when an ancestor
+   carries the `dark` class, instead of following the OS color-scheme. */
+@custom-variant dark (&:where(.dark, .dark *));
